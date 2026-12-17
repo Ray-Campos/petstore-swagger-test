@@ -1,6 +1,7 @@
 # PetStore API Tests
 
 Suíte automatizada de testes de API para o módulo **`pet`** da [Swagger PetStore v2](https://petstore.swagger.io/#/), feita com **Postman** e executada via **Newman**.
+Alunos: Ray Dias
 
 ## Estrutura
 
