@@ -1,0 +1,25 @@
+{
+  "id": "b1c2d3e4-5f60-4a7b-8c9d-0e1f2a3b4c5d",
+  "name": "PetStore Public Environment",
+  "values": [
+    {
+      "key": "baseUrl",
+      "value": "https://petstore.swagger.io/v2",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "apiKey",
+      "value": "special-key",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "nonExistentPetId",
+      "value": "999999999999999",
+      "type": "default",
+      "enabled": true
+    }
+  ],
+  "_postman_variable_scope": "environment"
+}

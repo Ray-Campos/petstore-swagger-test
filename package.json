@@ -1,0 +1,15 @@
+{
+  "name": "petstore-api-tests",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Automated Postman and Newman tests for the Swagger PetStore v2 pet module",
+  "scripts": {
+    "test:core": "newman run postman/petstore.collection.json -e postman/petstore.environment.json --folder \"01 - Success Flow\" --folder \"02 - Error Cases\" --folder \"03 - Edge Cases\" -r cli,htmlextra --reporter-htmlextra-export reports/core-report.html",
+    "test:boundary": "newman run postman/petstore.collection.json -e postman/petstore.environment.json --folder \"04 - Boundary Batch\" -d postman/data/pets-boundary.json -r cli,htmlextra --reporter-htmlextra-export reports/boundary-report.html",
+    "test": "npm run test:core && npm run test:boundary"
+  },
+  "devDependencies": {
+    "newman": "^6.2.3",
+    "newman-reporter-htmlextra": "^1.23.1"
+  }
+}

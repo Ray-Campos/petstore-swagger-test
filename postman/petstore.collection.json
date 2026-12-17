@@ -1,0 +1,792 @@
+{
+  "info": {
+    "_postman_id": "a7e9c1b2-3d4f-4a5e-8b6c-9d0e1f2a3b4c",
+    "name": "PetStore API - Pet Module Tests",
+    "description": "Automated API test suite covering CRUD flows, error handling, edge inputs, and data-driven boundary batches for the Swagger PetStore v2 pet module.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "petId", "value": "" },
+    { "key": "petName", "value": "" },
+    { "key": "petStatus", "value": "" },
+    { "key": "updatedPetName", "value": "" },
+    { "key": "updatedPetStatus", "value": "" },
+    { "key": "edgePetId", "value": "" },
+    { "key": "edgePetName", "value": "" },
+    { "key": "batchPetId", "value": "" },
+    { "key": "batchPetName", "value": "" },
+    { "key": "batchPetStatus", "value": "" },
+    { "key": "batchCategoryId", "value": "" },
+    { "key": "batchCategoryName", "value": "" },
+    { "key": "batchUpdatedName", "value": "" },
+    { "key": "batchUpdatedStatus", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "01 - Success Flow",
+      "description": "Happy-path CRUD lifecycle and status filtering for the pet module.",
+      "item": [
+        {
+          "name": "CT01 - Create Pet",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const dynamicId = Date.now() * 100 + Math.floor(Math.random() * 90 + 10);",
+                  "pm.collectionVariables.set('petId', String(dynamicId));",
+                  "pm.collectionVariables.set('petName', 'Rex');",
+                  "pm.collectionVariables.set('petStatus', 'available');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Content-Type is JSON', () => {",
+                  "  pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json');",
+                  "});",
+                  "pm.test('Response time is below 5000ms', () => {",
+                  "  pm.expect(pm.response.responseTime).to.be.below(5000);",
+                  "});",
+                  "pm.test('Response body matches created pet', () => {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.id).to.eql(Number(pm.collectionVariables.get('petId')));",
+                  "  pm.expect(body.name).to.eql(pm.collectionVariables.get('petName'));",
+                  "  pm.expect(body.status).to.eql(pm.collectionVariables.get('petStatus'));",
+                  "  pm.expect(body.category).to.deep.include({ id: 1, name: 'Dogs' });",
+                  "  pm.expect(body.photoUrls).to.be.an('array').that.is.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": {{petId}},\n  \"category\": {\n    \"id\": 1,\n    \"name\": \"Dogs\"\n  },\n  \"name\": \"{{petName}}\",\n  \"photoUrls\": [\n    \"https://example.com/rex.jpg\"\n  ],\n  \"tags\": [\n    {\n      \"id\": 1,\n      \"name\": \"friendly\"\n    }\n  ],\n  \"status\": \"{{petStatus}}\"\n}",
+              "options": {
+                "raw": { "language": "json" }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/pet",
+              "host": ["{{baseUrl}}"],
+              "path": ["pet"]
+            },
+            "description": "Creates a new pet using a collision-resistant dynamic ID."
+          },
+          "response": []
+        },
+        {
+          "name": "CT02 - Get Pet by ID",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Returned pet matches created record', () => {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.id).to.eql(Number(pm.collectionVariables.get('petId')));",
+                  "  pm.expect(body.name).to.eql(pm.collectionVariables.get('petName'));",
+                  "  pm.expect(body.status).to.eql(pm.collectionVariables.get('petStatus'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/pet/{{petId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["pet", "{{petId}}"]
+            },
+            "description": "Retrieves the pet created in CT01 by ID."
+          },
+          "response": []
+        },
+        {
+          "name": "CT03 - Update Pet",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('updatedPetName', 'Rex Updated');",
+                  "pm.collectionVariables.set('updatedPetStatus', 'pending');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Response reflects updated pet fields', () => {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.id).to.eql(Number(pm.collectionVariables.get('petId')));",
+                  "  pm.expect(body.name).to.eql(pm.collectionVariables.get('updatedPetName'));",
+                  "  pm.expect(body.status).to.eql(pm.collectionVariables.get('updatedPetStatus'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": {{petId}},\n  \"category\": {\n    \"id\": 1,\n    \"name\": \"Dogs\"\n  },\n  \"name\": \"{{updatedPetName}}\",\n  \"photoUrls\": [\n    \"https://example.com/rex-updated.jpg\"\n  ],\n  \"tags\": [\n    {\n      \"id\": 1,\n      \"name\": \"vaccinated\"\n    }\n  ],\n  \"status\": \"{{updatedPetStatus}}\"\n}",
+              "options": {
+                "raw": { "language": "json" }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/pet",
+              "host": ["{{baseUrl}}"],
+              "path": ["pet"]
+            },
+            "description": "Updates name, photoUrl, tag, and status of the existing pet."
+          },
+          "response": []
+        },
+        {
+          "name": "CT04 - Find Pets by Valid Status",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Response is a non-empty array matching status filter', () => {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body).to.be.an('array').that.is.not.empty;",
+                  "  const allAvailable = body.every((item) => item.status === 'available');",
+                  "  pm.expect(allAvailable).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/pet/findByStatus?status=available",
+              "host": ["{{baseUrl}}"],
+              "path": ["pet", "findByStatus"],
+              "query": [
+                { "key": "status", "value": "available" }
+              ]
+            },
+            "description": "Lists pets with status=available and validates every item matches the filter."
+          },
+          "response": []
+        },
+        {
+          "name": "CT05 - Delete Pet",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Delete response echoes removed petId', () => {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.message).to.eql(String(pm.collectionVariables.get('petId')));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "api_key", "value": "{{apiKey}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/pet/{{petId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["pet", "{{petId}}"]
+            },
+            "description": "Deletes the pet created during the success flow."
+          },
+          "response": []
+        },
+        {
+          "name": "CT05b - Confirm Deleted Pet Returns 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 404 after deletion', () => {",
+                  "  pm.response.to.have.status(404);",
+                  "});",
+                  "pm.test('Response message confirms pet not found', () => {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.message).to.eql('Pet not found');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/pet/{{petId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["pet", "{{petId}}"]
+            },
+            "description": "Verifies the deleted pet can no longer be retrieved."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "02 - Error Cases",
+      "description": "Negative tests covering non-existent IDs, invalid types, invalid status filter, empty payload, and malformed JSON.",
+      "item": [
+        {
+          "name": "CT06 - Get Non-Existent Pet",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 404', () => {",
+                  "  pm.response.to.have.status(404);",
+                  "});",
+                  "pm.test('Error payload indicates pet not found', () => {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.type).to.eql('error');",
+                  "  pm.expect(body.message).to.eql('Pet not found');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/pet/{{nonExistentPetId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["pet", "{{nonExistentPetId}}"]
+            },
+            "description": "Requests a pet ID expected not to exist in the public sandbox."
+          },
+          "response": []
+        },
+        {
+          "name": "CT07 - Get Pet with Non-Numeric ID",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 400 or 404', () => {",
+                  "  pm.expect([400, 404]).to.include(pm.response.code);",
+                  "});",
+                  "pm.test('Response includes a non-empty error message', () => {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body).to.have.property('message');",
+                  "  pm.expect(body.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/pet/abc",
+              "host": ["{{baseUrl}}"],
+              "path": ["pet", "abc"]
+            },
+            "description": "Tests invalid path parameter handling when petId is non-numeric."
+          },
+          "response": []
+        },
+        {
+          "name": "CT08 - Find Pets by Invalid Status",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200 (live behavior) or 400 (Swagger spec)', () => {",
+                  "  pm.expect([200, 400]).to.include(pm.response.code);",
+                  "});",
+                  "if (pm.response.code === 200) {",
+                  "  console.warn('Spec divergence: live PetStore v2 returned HTTP 200 for invalid status.');",
+                  "  pm.test('Invalid status returns an empty array when status is 200', () => {",
+                  "    pm.expect(pm.response.json()).to.be.an('array').that.is.empty;",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/pet/findByStatus?status=invalid_status",
+              "host": ["{{baseUrl}}"],
+              "path": ["pet", "findByStatus"],
+              "query": [
+                { "key": "status", "value": "invalid_status" }
+              ]
+            },
+            "description": "Validates behavior for an unsupported status filter and flags Swagger spec divergence."
+          },
+          "response": []
+        },
+        {
+          "name": "CT09 - Create Pet with Empty Payload",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                "pm.test('Status code is 200 (live behavior), 400, or 405 (Swagger spec)', () => {",
+                "  pm.expect([200, 400, 405]).to.include(pm.response.code);",
+                "});",
+                "if (pm.response.code === 200) {",
+                "  console.warn('Spec divergence: live PetStore v2 accepted empty JSON {} with HTTP 200.');",
+                "  const rawIdMatch = pm.response.text().match(/\"id\"\\s*:\\s*(\\d+)/);",
+                "  const rawPetId = rawIdMatch ? rawIdMatch[1] : null;",
+                "  if (rawPetId) {",
+                "    pm.sendRequest({",
+                "      url: pm.environment.get('baseUrl') + '/pet/' + rawPetId,",
+                "      method: 'DELETE',",
+                "      header: { 'api_key': pm.environment.get('apiKey') || 'special-key' }",
+                "    }, () => {});",
+                "  }",
+                "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": { "language": "json" }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/pet",
+              "host": ["{{baseUrl}}"],
+              "path": ["pet"]
+            },
+            "description": "Sends an empty JSON object without required fields and cleans up if the public server persists it."
+          },
+          "response": []
+        },
+        {
+          "name": "CT09b - Create Pet with Malformed JSON",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                    "pm.test('Status code is 400 (Swagger spec) or 500 (live parser error)', () => {",
+                    "  pm.expect([400, 500]).to.include(pm.response.code);",
+                    "});",
+                    "if (pm.response.code === 500) {",
+                    "  console.warn('Spec divergence: live PetStore v2 returned HTTP 500 instead of 400 for malformed JSON.');",
+                    "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\": \"broken",
+              "options": {
+                "raw": { "language": "json" }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/pet",
+              "host": ["{{baseUrl}}"],
+              "path": ["pet"]
+            },
+            "description": "Validates strict rejection when request body contains invalid JSON syntax."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "03 - Edge Cases",
+      "description": "Single-run boundary tests covering long strings, UTF-8 accents, and special symbols.",
+      "item": [
+        {
+          "name": "CT11 - Create Pet with Long Name and Special Chars",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const edgePetId = Date.now() * 100 + Math.floor(Math.random() * 90 + 10);",
+                  "const edgePetName = 'Rex - Avaliação #1 & Teste \"Pet\" ' + 'A'.repeat(160);",
+                  "pm.collectionVariables.set('edgePetId', String(edgePetId));",
+                  "pm.collectionVariables.set('edgePetName', edgePetName);",
+                  "const payload = {",
+                  "  id: edgePetId,",
+                  "  category: { id: 1, name: 'Dogs' },",
+                  "  name: edgePetName,",
+                  "  photoUrls: ['https://example.com/edge-pet.jpg'],",
+                  "  tags: [{ id: 1, name: 'edge-case' }],",
+                  "  status: 'available'",
+                  "};",
+                  "pm.variables.set('edgePetPayload', JSON.stringify(payload));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Long name with accents and symbols is preserved intact', () => {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.id).to.eql(Number(pm.collectionVariables.get('edgePetId')));",
+                  "  pm.expect(body.name).to.eql(pm.collectionVariables.get('edgePetName'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{{edgePetPayload}}",
+              "options": {
+                "raw": { "language": "json" }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/pet",
+              "host": ["{{baseUrl}}"],
+              "path": ["pet"]
+            },
+            "description": "Validates persistence integrity for a ~193-character name with accents, quotes, and symbols."
+          },
+          "response": []
+        },
+        {
+          "name": "CT11b - Cleanup Edge Case Pet",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "api_key", "value": "{{apiKey}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/pet/{{edgePetId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["pet", "{{edgePetId}}"]
+            },
+            "description": "Removes the edge-case pet created in CT11."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "04 - Boundary Batch",
+      "description": "Data-driven CRUD cycle executed with Newman -d postman/data/pets-boundary.json. Falls back to default values when run standalone.",
+      "item": [
+        {
+          "name": "CT10a - Batch Create Pet",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const batchPetId = Date.now() * 100 + Math.floor(Math.random() * 90 + 10);",
+                  "const categoryId = Number(pm.iterationData.get('categoryId') || 1);",
+                  "const categoryName = pm.iterationData.get('categoryName') || 'Dogs';",
+                  "const batchPetName = pm.iterationData.get('name') || 'Fallback Pet';",
+                  "const batchPetStatus = pm.iterationData.get('status') || 'available';",
+                  "const batchUpdatedName = pm.iterationData.get('updatedName') || 'Fallback Pet Updated';",
+                  "const batchUpdatedStatus = pm.iterationData.get('updatedStatus') || 'sold';",
+                  "const caseLabel = pm.iterationData.get('caseLabel') || 'standalone-fallback';",
+                  "pm.collectionVariables.set('batchPetId', String(batchPetId));",
+                  "pm.collectionVariables.set('batchPetName', batchPetName);",
+                  "pm.collectionVariables.set('batchPetStatus', batchPetStatus);",
+                  "pm.collectionVariables.set('batchCategoryId', String(categoryId));",
+                  "pm.collectionVariables.set('batchCategoryName', categoryName);",
+                  "pm.collectionVariables.set('batchUpdatedName', batchUpdatedName);",
+                  "pm.collectionVariables.set('batchUpdatedStatus', batchUpdatedStatus);",
+                  "const payload = {",
+                  "  id: batchPetId,",
+                  "  category: { id: categoryId, name: categoryName },",
+                  "  name: batchPetName,",
+                  "  photoUrls: ['https://example.com/batch-pet.jpg'],",
+                  "  tags: [{ id: 1, name: caseLabel }],",
+                  "  status: batchPetStatus",
+                  "};",
+                  "pm.variables.set('batchCreatePayload', JSON.stringify(payload));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Created batch pet matches iteration data', () => {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.id).to.eql(Number(pm.collectionVariables.get('batchPetId')));",
+                  "  pm.expect(body.name).to.eql(pm.collectionVariables.get('batchPetName'));",
+                  "  pm.expect(body.status).to.eql(pm.collectionVariables.get('batchPetStatus'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{{batchCreatePayload}}",
+              "options": {
+                "raw": { "language": "json" }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/pet",
+              "host": ["{{baseUrl}}"],
+              "path": ["pet"]
+            },
+            "description": "Creates a pet from the active iteration row in pets-boundary.json."
+          },
+          "response": []
+        },
+        {
+          "name": "CT10b - Batch Get Created Pet",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Fetched batch pet matches created iteration record', () => {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.id).to.eql(Number(pm.collectionVariables.get('batchPetId')));",
+                  "  pm.expect(body.name).to.eql(pm.collectionVariables.get('batchPetName'));",
+                  "  pm.expect(body.status).to.eql(pm.collectionVariables.get('batchPetStatus'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/pet/{{batchPetId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["pet", "{{batchPetId}}"]
+            },
+            "description": "Reads back the pet created in CT10a."
+          },
+          "response": []
+        },
+        {
+          "name": "CT10c - Batch Update Pet",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const caseLabel = pm.iterationData.get('caseLabel') || 'standalone-fallback';",
+                  "const payload = {",
+                  "  id: Number(pm.collectionVariables.get('batchPetId')),",
+                  "  category: {",
+                  "    id: Number(pm.collectionVariables.get('batchCategoryId')),",
+                  "    name: pm.collectionVariables.get('batchCategoryName')",
+                  "  },",
+                  "  name: pm.collectionVariables.get('batchUpdatedName'),",
+                  "  photoUrls: ['https://example.com/batch-pet-updated.jpg'],",
+                  "  tags: [{ id: 1, name: caseLabel }],",
+                  "  status: pm.collectionVariables.get('batchUpdatedStatus')",
+                  "};",
+                  "pm.variables.set('batchUpdatePayload', JSON.stringify(payload));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Updated batch pet matches target iteration values', () => {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.id).to.eql(Number(pm.collectionVariables.get('batchPetId')));",
+                  "  pm.expect(body.name).to.eql(pm.collectionVariables.get('batchUpdatedName'));",
+                  "  pm.expect(body.status).to.eql(pm.collectionVariables.get('batchUpdatedStatus'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{{batchUpdatePayload}}",
+              "options": {
+                "raw": { "language": "json" }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/pet",
+              "host": ["{{baseUrl}}"],
+              "path": ["pet"]
+            },
+            "description": "Updates the batch pet using updatedName and updatedStatus from iteration data."
+          },
+          "response": []
+        },
+        {
+          "name": "CT10d - Batch Delete Pet",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Delete response echoes batch petId', () => {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.message).to.eql(String(pm.collectionVariables.get('batchPetId')));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "api_key", "value": "{{apiKey}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/pet/{{batchPetId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["pet", "{{batchPetId}}"]
+            },
+            "description": "Deletes the pet created during the current iteration."
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}

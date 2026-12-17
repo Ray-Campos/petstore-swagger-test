@@ -1,0 +1,47 @@
+[
+  {
+    "caseLabel": "minimum-name-length",
+    "categoryId": 1,
+    "categoryName": "Dogs",
+    "name": "A",
+    "status": "available",
+    "updatedName": "AB",
+    "updatedStatus": "pending"
+  },
+  {
+    "caseLabel": "standard-cat-sold",
+    "categoryId": 2,
+    "categoryName": "Cats",
+    "name": "Mimi",
+    "status": "sold",
+    "updatedName": "Mimi Updated",
+    "updatedStatus": "available"
+  },
+  {
+    "caseLabel": "accented-name-pending",
+    "categoryId": 3,
+    "categoryName": "Birds",
+    "name": "Loro José",
+    "status": "pending",
+    "updatedName": "Loro José II",
+    "updatedStatus": "sold"
+  },
+  {
+    "caseLabel": "numeric-and-hyphen-name",
+    "categoryId": 4,
+    "categoryName": "Fish",
+    "name": "Nemo-007",
+    "status": "available",
+    "updatedName": "Nemo-008",
+    "updatedStatus": "available"
+  },
+  {
+    "caseLabel": "special-symbols-name",
+    "categoryId": 5,
+    "categoryName": "Exotic",
+    "name": "Bolt & Flash #5",
+    "status": "pending",
+    "updatedName": "Bolt & Flash (Verified)",
+    "updatedStatus": "sold"
+  }
+]
